@@ -1,0 +1,29 @@
+name: Check opencode-telegram-bot updates
+
+on:
+  schedule:
+    - cron: '0 9 * * *'  # 每天早上9点检查
+  workflow_dispatch:
+
+jobs:
+  check-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check latest version
+        id: check
+        run: |
+          CURRENT=$(npm list -g @grinev/opencode-telegram-bot 2>/dev/null | grep -oP '@grinev/opencode-telegram-bot@\K[0-9.]+' || echo "not-installed")
+          LATEST=$(npm view @grinev/opencode-telegram-bot version)
+          echo "current=$CURRENT" >> $GITHUB_OUTPUT
+          echo "latest=$LATEST" >> $GITHUB_OUTPUT
+          if [ "$CURRENT" != "$LATEST" ]; then
+            echo "update-available=true" >> $GITHUB_OUTPUT
+          else
+            echo "update-available=false" >> $GITHUB_OUTPUT
+          fi
+        shell: bash
+
+      - name: Send notification
+        if: steps.check.outputs.update-available == 'true'
+        run: |
+          echo "opencode-telegram-bot has new version: ${{ steps.check.outputs.latest }} (current: ${{ steps.check.outputs.current }})"
